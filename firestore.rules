@@ -1,0 +1,541 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'basitabbas67@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/teamDirectory/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/teamDirectory/$(request.auth.uid)).data.isActive == true &&
+        get(/databases/$(database)/documents/teamDirectory/$(request.auth.uid)).data.role == 'director'
+      );
+    }
+
+    function isLeadership() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/teamDirectory/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/teamDirectory/$(request.auth.uid)).data.isActive == true &&
+        get(/databases/$(database)/documents/teamDirectory/$(request.auth.uid)).data.role in ['director', 'hr', 'coordinator']
+      );
+    }
+
+    function isBoundedStringList(arr, maxLen, maxItemLen) {
+      return arr is list && arr.size() <= maxLen && (
+        arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen)
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserPrivateProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'department', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'department', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['director', 'hr', 'coordinator', 'video_editor', 'crew']
+        && data.department is string && data.department.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'department', 'jobTitle', 'colorToken', 'isActive', 'orgId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'department', 'jobTitle', 'colorToken', 'isActive', 'orgId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['director', 'hr', 'coordinator', 'video_editor', 'crew']
+        && data.department is string && data.department.size() <= 60
+        && data.jobTitle is string && data.jobTitle.size() <= 80
+        && data.colorToken in ['indigo', 'emerald', 'amber', 'rose', 'sky', 'slate']
+        && data.isActive is bool
+        && data.orgId == 'framedesk'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioRoom(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'capacity', 'equipment', 'color', 'isActive', 'orgId', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'category', 'capacity', 'equipment', 'color', 'isActive', 'orgId', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.category in ['video_studio', 'kitchen', 'gym', 'clinic', 'outdoor', 'edit_suite', 'meeting_room']
+        && data.capacity is number && data.capacity >= 1 && data.capacity <= 200
+        && isBoundedStringList(data.equipment, 12, 40)
+        && data.color in ['indigo', 'emerald', 'amber', 'rose', 'sky']
+        && data.isActive is bool
+        && data.orgId == 'framedesk'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioBooking(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'description', 'roomId', 'roomName', 'bookingType',
+          'showName', 'usesCameraman', 'fullDayLock', 'customLocation', 'mapLink',
+          'startMs', 'endMs', 'recurrence', 'recurrenceEndMs', 'excludedDates',
+          'attendeeIds', 'attendeeNames', 'mentions', 'status',
+          'ownerId', 'ownerName', 'orgId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'description', 'roomId', 'roomName', 'bookingType',
+          'showName', 'usesCameraman', 'fullDayLock', 'customLocation', 'mapLink',
+          'startMs', 'endMs', 'recurrence', 'recurrenceEndMs', 'excludedDates',
+          'attendeeIds', 'attendeeNames', 'mentions', 'status',
+          'ownerId', 'ownerName', 'orgId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1000
+        && isValidId(data.roomId)
+        && data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 80
+        && data.bookingType in ['shoot', 'editing', 'meeting', 'review', 'maintenance']
+        && data.showName is string && data.showName.size() >= 1 && data.showName.size() <= 80
+        && data.usesCameraman is bool
+        && data.fullDayLock is bool
+        && data.customLocation is string && data.customLocation.size() <= 160
+        && data.mapLink is string && data.mapLink.size() <= 400
+        && (data.mapLink == '' || data.mapLink.matches('^https?://.*'))
+        && data.startMs is number && data.endMs is number && data.endMs > data.startMs
+        && data.recurrence in ['none', 'daily', 'weekly', 'biweekly', 'monthly']
+        && data.recurrenceEndMs is number && data.recurrenceEndMs >= 0
+        && isBoundedStringList(data.excludedDates, 30, 12)
+        && isBoundedStringList(data.attendeeIds, 25, 128)
+        && isBoundedStringList(data.attendeeNames, 25, 80)
+        && isBoundedStringList(data.mentions, 20, 80)
+        && data.status in ['confirmed', 'cancelled']
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.orgId == 'framedesk'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductionTask(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'description', 'taskType', 'showName', 'priority', 'status',
+          'assigneeId', 'assigneeName', 'dueDateMs', 'linkedBookingId',
+          'mentions', 'createdBy', 'createdByName', 'orgId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'description', 'taskType', 'showName', 'priority', 'status',
+          'assigneeId', 'assigneeName', 'dueDateMs', 'linkedBookingId',
+          'mentions', 'createdBy', 'createdByName', 'orgId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1500
+        && data.taskType in ['video_edit', 'shoot_prep', 'color_grade', 'audio_mix', 'client_delivery', 'admin']
+        && data.showName is string && data.showName.size() <= 80
+        && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.status in ['todo', 'in_progress', 'in_review', 'completed']
+        && isValidId(data.assigneeId)
+        && data.assigneeName is string && data.assigneeName.size() >= 1 && data.assigneeName.size() <= 80
+        && data.dueDateMs is number && data.dueDateMs > 0
+        && data.linkedBookingId is string && data.linkedBookingId.size() <= 128
+        && isBoundedStringList(data.mentions, 20, 80)
+        && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80
+        && data.orgId == 'framedesk'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserNotification(data) {
+      return data.keys().hasAll(['id', 'recipientId', 'senderId', 'senderName', 'type', 'title', 'message', 'relatedId', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['id', 'recipientId', 'senderId', 'senderName', 'type', 'title', 'message', 'relatedId', 'isRead', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.recipientId)
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.type in ['task_assigned', 'mention', 'booking_invite', 'deadline_alert', 'booking_override']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 400
+        && data.relatedId is string && data.relatedId.size() <= 128
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorkspaceMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'seededAt'])
+        && data.keys().hasOnly(['seeded', 'seededBy', 'seededAt'])
+        && data.seeded is bool
+        && isValidId(data.seededBy)
+        && data.seededAt is timestamp;
+    }
+
+    function isValidWhatsAppRoute(data) {
+      return data.keys().hasAll([
+          'id', 'showName', 'groupName', 'groupTargetId', 'groupInviteUrl',
+          'notifyPhone', 'autoNotify', 'isActive', 'orgId', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'showName', 'groupName', 'groupTargetId', 'groupInviteUrl',
+          'notifyPhone', 'autoNotify', 'isActive', 'orgId', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.showName is string && data.showName.size() >= 1 && data.showName.size() <= 80
+        && data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80
+        && data.groupTargetId is string && data.groupTargetId.size() <= 120
+        && data.groupInviteUrl is string && data.groupInviteUrl.size() <= 300
+        && (data.groupInviteUrl == '' || data.groupInviteUrl.matches('^https://(chat\\.whatsapp\\.com|wa\\.me|api\\.whatsapp\\.com)/.*'))
+        && data.notifyPhone is string && data.notifyPhone.size() <= 32
+        && (data.notifyPhone == '' || data.notifyPhone.matches('^[0-9+\\-\\s]{6,32}$'))
+        && data.autoNotify is bool
+        && data.isActive is bool
+        && data.orgId == 'framedesk'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductionWorkflow(data) {
+      return data.keys().hasAll([
+          'id', 'bookingId', 'showName', 'title', 'shootDateMs', 'roomName',
+          'recordingReceived', 'recordingReceivedDateMs', 'storageLocation',
+          'assignedToEditor', 'editorId', 'editorName', 'givenToEditorDateMs',
+          'editStatus', 'editedCompletedDateMs', 'notes',
+          'createdBy', 'createdByName', 'orgId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'bookingId', 'showName', 'title', 'shootDateMs', 'roomName',
+          'recordingReceived', 'recordingReceivedDateMs', 'storageLocation',
+          'assignedToEditor', 'editorId', 'editorName', 'givenToEditorDateMs',
+          'editStatus', 'editedCompletedDateMs', 'notes',
+          'createdBy', 'createdByName', 'orgId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.bookingId is string && data.bookingId.size() <= 128
+        && data.showName is string && data.showName.size() >= 1 && data.showName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.shootDateMs is number && data.shootDateMs > 0
+        && data.roomName is string && data.roomName.size() <= 80
+        && data.recordingReceived is bool
+        && data.recordingReceivedDateMs is number && data.recordingReceivedDateMs >= 0
+        && data.storageLocation is string && data.storageLocation.size() <= 160
+        && data.assignedToEditor is bool
+        && data.editorId is string && data.editorId.size() <= 128
+        && data.editorName is string && data.editorName.size() <= 80
+        && data.givenToEditorDateMs is number && data.givenToEditorDateMs >= 0
+        && data.editStatus in ['not_started', 'editing', 'in_review', 'edited']
+        && data.editedCompletedDateMs is number && data.editedCompletedDateMs >= 0
+        && data.notes is string && data.notes.size() <= 800
+        && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80
+        && data.orgId == 'framedesk'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User Profiles (PII isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isLeadership());
+      allow list: if isLeadership() && resource.data.uid is string;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserPrivateProfile(incoming())
+        && incoming().uid == userId
+        && isOwner(userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isBootstrappedAdmin() ||
+          incoming().role in ['video_editor', 'crew']
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserPrivateProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isLeadership() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'department', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'updatedAt']) && incoming().role == existing().role)
+        );
+      allow delete: if isValidId(userId) && isLeadership();
+    }
+
+    // 2. Non-PII Team Directory & Role Source of Truth
+    match /teamDirectory/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isLeadership() || (resource != null && existing().isActive == true));
+      allow list: if isSignedIn() && (resource.data.isActive == true || isLeadership() || resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidTeamMember(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isBootstrappedAdmin() ||
+          isAdmin() ||
+          (isOwner(userId) && incoming().role in ['video_editor', 'crew'] && incoming().isActive == true)
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidTeamMember(incoming())
+        && incoming().uid == existing().uid
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'department', 'jobTitle', 'colorToken', 'isActive', 'updatedAt'])) ||
+          (isLeadership() && existing().role != 'director' && incoming().role != 'director' && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'department', 'jobTitle', 'colorToken', 'isActive', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'jobTitle', 'colorToken', 'updatedAt']) && incoming().role == existing().role && incoming().isActive == existing().isActive)
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // 3. Studio & Meeting Rooms (public read-only for Office TV Display; leadership writes)
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId) && (isLeadership() || (resource != null && existing().isActive == true));
+      allow list: if resource.data.isActive == true || isLeadership();
+      allow create: if isValidId(roomId)
+        && isLeadership()
+        && isValidStudioRoom(incoming())
+        && incoming().id == roomId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isLeadership()
+        && isValidStudioRoom(incoming())
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'capacity', 'equipment', 'color', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(roomId) && isLeadership();
+    }
+
+    // 4. Studio Bookings & Recurring Events (public read-only for Office TV Display; verified user writes)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (resource == null || existing().orgId == 'framedesk');
+      allow list: if resource.data.orgId == 'framedesk';
+      allow create: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidStudioBooking(incoming())
+        && incoming().id == bookingId
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/rooms/$(incoming().roomId));
+      allow update: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidStudioBooking(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/rooms/$(incoming().roomId))
+        && (
+          // Tier 1: Leadership override or edit
+          (isLeadership() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'roomId', 'roomName', 'bookingType',
+            'showName', 'usesCameraman', 'fullDayLock', 'customLocation', 'mapLink',
+            'startMs', 'endMs', 'recurrence', 'recurrenceEndMs', 'excludedDates',
+            'attendeeIds', 'attendeeNames', 'mentions', 'status', 'updatedAt'
+          ])) ||
+          // Tier 2: Booking owner edits active reservation
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'cancelled' &&
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'description', 'roomId', 'roomName', 'bookingType',
+                'showName', 'usesCameraman', 'fullDayLock', 'customLocation', 'mapLink',
+                'startMs', 'endMs', 'recurrence', 'recurrenceEndMs', 'excludedDates',
+                'attendeeIds', 'attendeeNames', 'mentions', 'updatedAt'
+              ]) ||
+              (
+                incoming().status == 'cancelled' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(bookingId)
+        && isVerifiedUser()
+        && (isLeadership() || existing().ownerId == request.auth.uid);
+    }
+
+    // 5. Production Tasks & Video Editor Deadlines (public read-only for Office TV Display; leadership/assignee writes)
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && (resource == null || existing().orgId == 'framedesk');
+      allow list: if resource.data.orgId == 'framedesk';
+      allow create: if isValidId(taskId)
+        && isLeadership()
+        && isValidProductionTask(incoming())
+        && incoming().id == taskId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId)
+        && isVerifiedUser()
+        && isValidProductionTask(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByName == existing().createdByName
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: HR, Director, Coordinator can manage & reassign any field
+          (isLeadership() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'taskType', 'showName', 'priority', 'status',
+            'assigneeId', 'assigneeName', 'dueDateMs', 'linkedBookingId', 'mentions', 'updatedAt'
+          ])) ||
+          // Tier 2: Assigned team member / editor can update progress status while not completed
+          (
+            existing().assigneeId == request.auth.uid &&
+            existing().status != 'completed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(taskId) && isLeadership();
+    }
+
+    // 6. Real-Time Mentions & Alerts
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        isLeadership() ||
+        (resource != null && (existing().recipientId == request.auth.uid || existing().senderId == request.auth.uid))
+      );
+      allow list: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+      allow create: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidUserNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().senderId == request.auth.uid
+        && incoming().isRead == false
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidUserNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().recipientId == existing().recipientId
+        && incoming().senderId == existing().senderId
+        && incoming().createdAt == existing().createdAt
+        && existing().recipientId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isValidId(notificationId)
+        && isVerifiedUser()
+        && (existing().recipientId == request.auth.uid || isLeadership());
+    }
+
+    // 7. Workspace Initialization Sentinel
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (resource == null || existing().seeded is bool);
+      allow list: if isSignedIn() && resource.data.seeded is bool;
+      allow create: if isValidId(docId)
+        && isLeadership()
+        && isValidWorkspaceMeta(incoming())
+        && incoming().seededBy == request.auth.uid
+        && incoming().seededAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 8. WhatsApp Group & Chat Notification Routing
+    match /whatsappRoutes/{routeId} {
+      allow get: if isValidId(routeId) && isSignedIn() && (isLeadership() || (resource != null && existing().isActive == true));
+      allow list: if isSignedIn() && (resource.data.isActive == true || isLeadership());
+      allow create: if isValidId(routeId)
+        && isLeadership()
+        && isValidWhatsAppRoute(incoming())
+        && incoming().id == routeId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(routeId)
+        && isLeadership()
+        && isValidWhatsAppRoute(incoming())
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'showName', 'groupName', 'groupTargetId', 'groupInviteUrl',
+          'notifyPhone', 'autoNotify', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(routeId) && isLeadership();
+    }
+
+    // 9. Post-Shoot Recording Receiving & Editing Workflow
+    match /productionWorkflows/{workflowId} {
+      allow get: if isValidId(workflowId) && isSignedIn() && (resource == null || existing().orgId == 'framedesk');
+      allow list: if isSignedIn() && resource.data.orgId == 'framedesk';
+      allow create: if isValidId(workflowId)
+        && isLeadership()
+        && isValidProductionWorkflow(incoming())
+        && incoming().id == workflowId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(workflowId)
+        && isVerifiedUser()
+        && isValidProductionWorkflow(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByName == existing().createdByName
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isLeadership() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'bookingId', 'showName', 'title', 'shootDateMs', 'roomName',
+            'recordingReceived', 'recordingReceivedDateMs', 'storageLocation',
+            'assignedToEditor', 'editorId', 'editorName', 'givenToEditorDateMs',
+            'editStatus', 'editedCompletedDateMs', 'notes', 'updatedAt'
+          ])) ||
+          (
+            existing().editorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'editStatus', 'editedCompletedDateMs', 'notes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(workflowId) && isLeadership();
+    }
+  }
+}

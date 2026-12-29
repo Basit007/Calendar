@@ -1,0 +1,6 @@
+{
+  "name": "FrameDesk",
+  "description": "Internal studio booking, team calendar, large-screen office display, and video production deadline workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

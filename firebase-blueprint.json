@@ -1,0 +1,698 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private user account metadata containing PII isolated from general team reads.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["director", "hr", "coordinator", "video_editor", "crew"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "department", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Non-PII team directory entry used for scheduling, role assignment, and task delegation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["director", "hr", "coordinator", "video_editor", "crew"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "jobTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "colorToken": {
+          "type": "string",
+          "enum": ["indigo", "emerald", "amber", "rose", "sky", "slate"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "orgId": {
+          "type": "string",
+          "pattern": "^framedesk$",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "department", "jobTitle", "colorToken", "isActive", "orgId", "createdAt", "updatedAt"]
+    },
+    "StudioRoom": {
+      "title": "StudioRoom",
+      "description": "Video studio, edit suite, or meeting room available for reservation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["video_studio", "kitchen", "gym", "clinic", "outdoor", "edit_suite", "meeting_room"]
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "equipment": {
+          "type": "array",
+          "description": "Up to 12 equipment labels, each max 40 chars."
+        },
+        "color": {
+          "type": "string",
+          "enum": ["indigo", "emerald", "amber", "rose", "sky"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "orgId": {
+          "type": "string",
+          "pattern": "^framedesk$",
+          "maxLength": 20
+        },
+        "createdBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "category", "capacity", "equipment", "color", "isActive", "orgId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StudioBooking": {
+      "title": "StudioBooking",
+      "description": "Single or recurring room reservation for shoots, editing sessions, reviews, and meetings.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "roomId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "roomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bookingType": {
+          "type": "string",
+          "enum": ["shoot", "editing", "meeting", "review", "maintenance"]
+        },
+        "showName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "usesCameraman": {
+          "type": "boolean"
+        },
+        "fullDayLock": {
+          "type": "boolean"
+        },
+        "customLocation": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "mapLink": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "startMs": {
+          "type": "number"
+        },
+        "endMs": {
+          "type": "number"
+        },
+        "recurrence": {
+          "type": "string",
+          "enum": ["none", "daily", "weekly", "biweekly", "monthly"]
+        },
+        "recurrenceEndMs": {
+          "type": "number"
+        },
+        "excludedDates": {
+          "type": "array",
+          "description": "Up to 30 YYYY-MM-DD excluded occurrence keys."
+        },
+        "attendeeIds": {
+          "type": "array",
+          "description": "Up to 25 team member UIDs."
+        },
+        "attendeeNames": {
+          "type": "array",
+          "description": "Up to 25 team member display names."
+        },
+        "mentions": {
+          "type": "array",
+          "description": "Up to 20 @mentioned names or handles."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "orgId": {
+          "type": "string",
+          "pattern": "^framedesk$",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "roomId",
+        "roomName",
+        "bookingType",
+        "showName",
+        "usesCameraman",
+        "fullDayLock",
+        "customLocation",
+        "mapLink",
+        "startMs",
+        "endMs",
+        "recurrence",
+        "recurrenceEndMs",
+        "excludedDates",
+        "attendeeIds",
+        "attendeeNames",
+        "mentions",
+        "status",
+        "ownerId",
+        "ownerName",
+        "orgId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductionTask": {
+      "title": "ProductionTask",
+      "description": "Assigned task or video editing deadline created by HR, Director, or Coordinator.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "taskType": {
+          "type": "string",
+          "enum": ["video_edit", "shoot_prep", "color_grade", "audio_mix", "client_delivery", "admin"]
+        },
+        "showName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "urgent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["todo", "in_progress", "in_review", "completed"]
+        },
+        "assigneeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "assigneeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dueDateMs": {
+          "type": "number"
+        },
+        "linkedBookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "mentions": {
+          "type": "array",
+          "description": "Up to 20 @mentioned names or handles."
+        },
+        "createdBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "orgId": {
+          "type": "string",
+          "pattern": "^framedesk$",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "taskType",
+        "showName",
+        "priority",
+        "status",
+        "assigneeId",
+        "assigneeName",
+        "dueDateMs",
+        "linkedBookingId",
+        "mentions",
+        "createdBy",
+        "createdByName",
+        "orgId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Real-time notification for mentions, task assignments, and booking updates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "recipientId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "type": {
+          "type": "string",
+          "enum": ["task_assigned", "mention", "booking_invite", "deadline_alert", "booking_override"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "relatedId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "recipientId", "senderId", "senderName", "type", "title", "message", "relatedId", "isRead", "createdAt"]
+    },
+    "WorkspaceMeta": {
+      "title": "WorkspaceMeta",
+      "description": "Workspace initialization status sentinel.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    },
+    "WhatsAppRoute": {
+      "title": "WhatsAppRoute",
+      "description": "Maps a show or studio booking category to a team WhatsApp group or chat for instant and automated notifications.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "showName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "groupName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "groupTargetId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "groupInviteUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notifyPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "autoNotify": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "orgId": {
+          "type": "string",
+          "pattern": "^framedesk$",
+          "maxLength": 20
+        },
+        "createdBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "showName",
+        "groupName",
+        "groupTargetId",
+        "groupInviteUrl",
+        "notifyPhone",
+        "autoNotify",
+        "isActive",
+        "orgId",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductionWorkflow": {
+      "title": "ProductionWorkflow",
+      "description": "Tracks post-shoot recording intake, editor handoff date, and editing completion status for each shoot.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "bookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "showName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "shootDateMs": {
+          "type": "number"
+        },
+        "roomName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "recordingReceived": {
+          "type": "boolean"
+        },
+        "recordingReceivedDateMs": {
+          "type": "number"
+        },
+        "storageLocation": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "assignedToEditor": {
+          "type": "boolean"
+        },
+        "editorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "editorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "givenToEditorDateMs": {
+          "type": "number"
+        },
+        "editStatus": {
+          "type": "string",
+          "enum": ["not_started", "editing", "in_review", "edited"]
+        },
+        "editedCompletedDateMs": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "createdBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "orgId": {
+          "type": "string",
+          "pattern": "^framedesk$",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "bookingId",
+        "showName",
+        "title",
+        "shootDateMs",
+        "roomName",
+        "recordingReceived",
+        "recordingReceivedDateMs",
+        "storageLocation",
+        "assignedToEditor",
+        "editorId",
+        "editorName",
+        "givenToEditorDateMs",
+        "editStatus",
+        "editedCompletedDateMs",
+        "notes",
+        "createdBy",
+        "createdByName",
+        "orgId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user account documents containing email PII."
+    },
+    "/teamDirectory/{userId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Non-PII directory of team members and their RBAC roles."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/StudioRoom" },
+      "description": "Video studios, edit suites, and meeting rooms."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/StudioBooking" },
+      "description": "Single and recurring studio and meeting room reservations."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ProductionTask" },
+      "description": "Assigned tasks and video editor deadlines."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Real-time notifications scoped by recipient."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMeta" },
+      "description": "Workspace sentinel metadata."
+    },
+    "/whatsappRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/WhatsAppRoute" },
+      "description": "WhatsApp group and chat routing rules mapped by show or production."
+    },
+    "/productionWorkflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/ProductionWorkflow" },
+      "description": "Post-shoot footage receiving, editor handoff date, and editing completion status."
+    }
+  }
+}
